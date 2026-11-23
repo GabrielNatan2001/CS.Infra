@@ -142,6 +142,31 @@ kubectl get pods -n conexao-solidaria
 
 NodePorts: Identity `30081`, Campaigns `30082`, Grafana `30300`, Prometheus `30090`, RabbitMQ UI `31672`.
 
+As imagens das apps vêm do **Docker Hub** (`gabrielnatan2001/cs-*-*:latest` / tag do commit) com `imagePullPolicy: Always`.
+
+### Deploy automático após o CI
+
+O pipeline de cada app (Identity / Campaigns / Donations), depois do push da imagem, tenta atualizar o Deployment no cluster (`kubectl set image` + rollout).
+
+Para isso funcionar, cadastre o secret **`KUBE_CONFIG`** em cada repo (Settings → Secrets → Actions):
+
+```bash
+# No PC com acesso ao cluster (kubeconfig válido):
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.kube\config"))
+```
+
+Cole o resultado em `KUBE_CONFIG`.
+
+> **Importante:** o runner do GitHub Actions precisa **alcançar a API do Kubernetes**. Docker Desktop local na sua máquina **não** é acessível pela internet. Use um cluster público (AKS/EKS/GKE) ou um self-hosted runner na mesma rede do cluster.
+>
+> Sem `KUBE_CONFIG`, o job de deploy é pulado (CI continua verde) e você atualiza manualmente:
+>
+> ```bash
+> kubectl rollout restart deployment/cs-identity-api -n conexao-solidaria
+> kubectl rollout restart deployment/cs-campaigns-api -n conexao-solidaria
+> kubectl rollout restart deployment/cs-donations-worker -n conexao-solidaria
+> ```
+
 ## Documentação
 
 - [Diagrama de arquitetura](docs/ARQUITETURA.md)

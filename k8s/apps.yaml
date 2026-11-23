@@ -28,6 +28,7 @@ spec:
       containers:
         - name: api
           image: gabrielnatan2001/cs-identity-api:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           env:
@@ -88,6 +89,7 @@ spec:
       containers:
         - name: api
           image: gabrielnatan2001/cs-campaigns-api:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           env:
@@ -152,6 +154,7 @@ spec:
       containers:
         - name: worker
           image: gabrielnatan2001/cs-donations-worker:latest
+          imagePullPolicy: Always
           env:
             - name: ConnectionStrings__DefaultConnection
               valueFrom:

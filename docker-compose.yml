@@ -40,6 +40,7 @@ services:
 
   identity-api:
     image: gabrielnatan2001/cs-identity-api:latest
+    pull_policy: always
     build:
       context: ../CS.Identity
     container_name: cs-identity-api
@@ -58,6 +59,7 @@ services:
 
   campaigns-api:
     image: gabrielnatan2001/cs-campaigns-api:latest
+    pull_policy: always
     build:
       context: ../CS.Campaigns
     container_name: cs-campaigns-api
@@ -84,6 +86,7 @@ services:
 
   donations-worker:
     image: gabrielnatan2001/cs-donations-worker:latest
+    pull_policy: always
     build:
       context: ../CS.Donations
     container_name: cs-donations-worker
