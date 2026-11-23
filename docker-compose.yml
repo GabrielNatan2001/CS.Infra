@@ -43,6 +43,8 @@ services:
     build:
       context: ../CS.Identity
     container_name: cs-identity-api
+    ports:
+      - "8081:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=cs_identity;Username=postgres;Password=postgres
@@ -59,6 +61,8 @@ services:
     build:
       context: ../CS.Campaigns
     container_name: cs-campaigns-api
+    ports:
+      - "8082:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=cs_campaigns;Username=postgres;Password=postgres
@@ -97,24 +101,6 @@ services:
         condition: service_healthy
       campaigns-api:
         condition: service_started
-    restart: unless-stopped
-
-  kong:
-    image: kong:3.8
-    container_name: cs-kong
-    environment:
-      KONG_DATABASE: "off"
-      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
-      KONG_PROXY_LISTEN: 0.0.0.0:8000
-      KONG_ADMIN_LISTEN: 0.0.0.0:8001
-    volumes:
-      - ./kong/kong.yml:/kong/kong.yml:ro
-    ports:
-      - "8000:8000"
-      - "8001:8001"
-    depends_on:
-      - identity-api
-      - campaigns-api
     restart: unless-stopped
 
   prometheus:

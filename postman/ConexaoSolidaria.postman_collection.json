@@ -1,27 +1,253 @@
 {
   "info": {
-    "name": "Conexao Solidaria",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-conexao-solidaria",
+    "name": "Conexão Solidária",
+    "description": "Collection do MVP Conexão Solidária (Hackathon 11NETT).\n\nChamada direta aos microsserviços (sem API Gateway).\n\nFluxo sugerido:\n1. Login Gestor\n2. Criar Campanha\n3. Login Doador\n4. Criar Doação\n5. Listar Campanhas Ativas (painel público)\n6. Conferir fila no RabbitMQ (http://localhost:15672)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    { "key": "identityUrl", "value": "http://localhost:8081" },
+    { "key": "campaignsUrl", "value": "http://localhost:8082" },
+    { "key": "tokenGestor", "value": "" },
+    { "key": "tokenDoador", "value": "" },
+    { "key": "campanhaId", "value": "" },
+    { "key": "doacaoId", "value": "" }
+  ],
   "item": [
     {
-      "name": "Login Gestor",
-      "request": {
-        "method": "POST",
-        "header": [{"key": "Content-Type", "value": "application/json"}],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"gestor@ong.com\",\"senha\":\"Teste@123\"}"
+      "name": "1. Identity",
+      "item": [
+        {
+          "name": "Login Gestor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('tokenGestor', json.token);",
+                  "pm.test('Role GestorONG', () => pm.expect(json.role).to.eql('GestorONG'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"gestor@ong.com\",\n  \"senha\": \"Teste@123\"\n}"
+            },
+            "url": "{{identityUrl}}/api/auth/login",
+            "description": "Seed: gestor@ong.com / Teste@123"
+          }
         },
-        "url": "http://localhost:8000/identity/api/auth/login"
-      }
+        {
+          "name": "Login Doador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('tokenDoador', json.token);",
+                  "pm.test('Role Doador', () => pm.expect(json.role).to.eql('Doador'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doador@ong.com\",\n  \"senha\": \"Teste@123\"\n}"
+            },
+            "url": "{{identityUrl}}/api/auth/login",
+            "description": "Seed: doador@ong.com / Teste@123"
+          }
+        },
+        {
+          "name": "Cadastrar Doador",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeCompleto\": \"Maria Doadora\",\n  \"email\": \"maria.doadora@ong.com\",\n  \"cpf\": \"11144477735\",\n  \"senha\": \"Teste@123\"\n}"
+            },
+            "url": "{{identityUrl}}/api/usuarios",
+            "description": "Cadastro público — sempre cria role Doador. CPF com dígitos verificadores válidos."
+          }
+        },
+        {
+          "name": "Health Identity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{identityUrl}}/health"
+          }
+        }
+      ]
     },
     {
-      "name": "Campanhas Ativas",
-      "request": {
-        "method": "GET",
-        "url": "http://localhost:8000/campaigns/api/campanhas/ativas"
-      }
+      "name": "2. Campanhas (GestorONG)",
+      "item": [
+        {
+          "name": "Criar Campanha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('campanhaId', json.id);",
+                  "console.log('campanhaId=', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenGestor}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Natal Solidário 2026\",\n  \"descricao\": \"Arrecadação para cestas básicas\",\n  \"dataInicio\": \"2026-11-15T00:00:00Z\",\n  \"dataFim\": \"2026-12-24T23:59:59Z\",\n  \"metaFinanceira\": 50000,\n  \"status\": \"Ativa\"\n}"
+            },
+            "url": "{{campaignsUrl}}/api/campanhas"
+          }
+        },
+        {
+          "name": "Editar Campanha",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenGestor}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Natal Solidário 2026 - Atualizada\",\n  \"descricao\": \"Arrecadação para cestas básicas e brinquedos\",\n  \"dataInicio\": \"2026-11-15T00:00:00Z\",\n  \"dataFim\": \"2026-12-24T23:59:59Z\",\n  \"metaFinanceira\": 60000,\n  \"status\": \"Ativa\"\n}"
+            },
+            "url": "{{campaignsUrl}}/api/campanhas/{{campanhaId}}"
+          }
+        },
+        {
+          "name": "Listar Campanhas (gestão)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenGestor}}" }
+            ],
+            "url": "{{campaignsUrl}}/api/campanhas"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Doações (Doador)",
+      "item": [
+        {
+          "name": "Criar Doação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 202', () => pm.response.to.have.status(202));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('doacaoId', json.doacaoId);",
+                  "console.log('doacaoId=', json.doacaoId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenDoador}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campanhaId\": \"{{campanhaId}}\",\n  \"valorDoacao\": 100.00\n}"
+            },
+            "url": "{{campaignsUrl}}/api/doacoes",
+            "description": "API publica DoacaoRecebidaEvent. O Worker atualiza ValorTotalArrecadado. Aguarde 1-2s e consulte o painel público."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Painel Público",
+      "item": [
+        {
+          "name": "Listar Campanhas Ativas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Retorna array', () => pm.expect(json).to.be.an('array'));",
+                  "if (json.length > 0) {",
+                  "  pm.test('Campos públicos', () => {",
+                  "    pm.expect(json[0]).to.have.property('titulo');",
+                  "    pm.expect(json[0]).to.have.property('metaFinanceira');",
+                  "    pm.expect(json[0]).to.have.property('valorTotalArrecadado');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{campaignsUrl}}/api/campanhas/ativas",
+            "description": "Endpoint público — sem JWT. Deve refletir o total atualizado pelo Worker."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Observabilidade",
+      "item": [
+        {
+          "name": "Health Campaigns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{campaignsUrl}}/health"
+          }
+        },
+        {
+          "name": "Metrics Campaigns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{campaignsUrl}}/metrics"
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # CS.Infra — Conexão Solidária
 
-Orquestração da plataforma (Docker Compose + Kubernetes + Kong + Prometheus/Grafana + Zabbix).
+Orquestração da plataforma (Docker Compose + Kubernetes + Prometheus/Grafana + Zabbix).
 
 ## Repositórios
 
@@ -13,9 +13,8 @@ Orquestração da plataforma (Docker Compose + Kubernetes + Kong + Prometheus/Gr
 
 ```mermaid
 flowchart LR
-  Client[Postman_Swagger] --> Kong[Kong_Gateway]
-  Kong -->|/identity| Identity[CS.Identity_API]
-  Kong -->|/campaigns| Campaigns[CS.Campaigns_API]
+  Client[Postman_Swagger] -->|:8081| Identity[CS.Identity_API]
+  Client -->|:8082| Campaigns[CS.Campaigns_API]
   Identity --> PgId[(PostgreSQL_cs_identity)]
   Campaigns --> PgCamp[(PostgreSQL_cs_campaigns)]
   Campaigns -->|DoacaoRecebidaEvent| RMQ[(RabbitMQ)]
@@ -33,21 +32,19 @@ flowchart LR
 | CS.Identity | Cadastro de doador, login JWT, RBAC |
 | CS.Campaigns | Campanhas, painel público, intenção de doação |
 | CS.Donations | Worker que atualiza `ValorTotalArrecadado` |
-| CS.Infra | Compose, K8s, Kong, observabilidade |
+| CS.Infra | Compose, K8s, observabilidade |
 
 ## Fluxo de doação (assíncrono)
 
 ```mermaid
 sequenceDiagram
   participant Doador
-  participant Kong
   participant Campaigns as CS.Campaigns_API
   participant RMQ as RabbitMQ
   participant Worker as CS.Donations_Worker
   participant DB as PostgreSQL_cs_campaigns
 
-  Doador->>Kong: POST /campaigns/api/doacoes JWT
-  Kong->>Campaigns: encaminha request
+  Doador->>Campaigns: POST /api/doacoes JWT
   Campaigns->>DB: cria doacao Pendente
   Campaigns->>RMQ: publica DoacaoRecebidaEvent
   Campaigns-->>Doador: 202 Accepted doacaoId
@@ -55,8 +52,7 @@ sequenceDiagram
   RMQ->>Worker: consome fila
   Worker->>DB: incrementa ValorTotalArrecadado
   Worker->>DB: marca doacao Processada
-  Doador->>Kong: GET /campaigns/api/campanhas/ativas
-  Kong->>Campaigns: painel publico
+  Doador->>Campaigns: GET /api/campanhas/ativas
   Campaigns->>DB: le campanhas Ativa
   Campaigns-->>Doador: titulo meta valorTotalArrecadado
 ```
@@ -87,9 +83,10 @@ docker compose up -d --build
 
 | Serviço | URL |
 |---|---|
-| Kong (entrada) | http://localhost:8000 |
-| Identity via Kong | http://localhost:8000/identity/api/... |
-| Campaigns via Kong | http://localhost:8000/campaigns/api/... |
+| Identity API | http://localhost:8081 |
+| Campaigns API | http://localhost:8082 |
+| Swagger Identity | http://localhost:8081/swagger |
+| Swagger Campaigns | http://localhost:8082/swagger |
 | RabbitMQ UI | http://localhost:15672 (`admin`/`admin`) |
 | Grafana | http://localhost:3000 (`admin`/`admin`) |
 | Prometheus | http://localhost:9090 |
@@ -102,32 +99,32 @@ docker compose up -d --build
 | gestor@ong.com | Teste@123 | GestorONG |
 | doador@ong.com | Teste@123 | Doador |
 
-### Fluxo de demonstração (via Kong)
+### Fluxo de demonstração
 
 ```bash
 # 1) Login gestor
-curl -s -X POST http://localhost:8000/identity/api/auth/login \
+curl -s -X POST http://localhost:8081/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"gestor@ong.com","senha":"Teste@123"}'
 
 # 2) Criar campanha (use o token do gestor)
-curl -s -X POST http://localhost:8000/campaigns/api/campanhas \
+curl -s -X POST http://localhost:8082/api/campanhas \
   -H "Authorization: Bearer <TOKEN_GESTOR>" \
   -H "Content-Type: application/json" \
   -d '{"titulo":"Natal Solidário","descricao":"Cestas","dataInicio":"2026-11-15T00:00:00Z","dataFim":"2026-12-24T23:59:59Z","metaFinanceira":50000,"status":"Ativa"}'
 
 # 3) Login doador + doar
-curl -s -X POST http://localhost:8000/identity/api/auth/login \
+curl -s -X POST http://localhost:8081/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"doador@ong.com","senha":"Teste@123"}'
 
-curl -s -X POST http://localhost:8000/campaigns/api/doacoes \
+curl -s -X POST http://localhost:8082/api/doacoes \
   -H "Authorization: Bearer <TOKEN_DOADOR>" \
   -H "Content-Type: application/json" \
   -d '{"campanhaId":"<ID>","valorDoacao":100}'
 
 # 4) Painel público
-curl -s http://localhost:8000/campaigns/api/campanhas/ativas
+curl -s http://localhost:8082/api/campanhas/ativas
 ```
 
 Abra o RabbitMQ Management e verifique a fila `donations.doacao-recebida-queue`.
@@ -139,14 +136,13 @@ kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/postgres.yaml
 kubectl apply -f k8s/rabbitmq.yaml
 kubectl apply -f k8s/apps.yaml
-kubectl apply -f k8s/kong.yaml
 kubectl apply -f k8s/observability.yaml
 kubectl get pods -n conexao-solidaria
 ```
 
-NodePorts: Kong `30080`, Grafana `30300`, Prometheus `30090`, RabbitMQ UI `31672`.
+NodePorts: Identity `30081`, Campaigns `30082`, Grafana `30300`, Prometheus `30090`, RabbitMQ UI `31672`.
 
 ## Documentação
 
 - [Diagrama de arquitetura](docs/ARQUITETURA.md)
-- [Justificativa dos bancos](docs/JUSTIFICATIVA_BANCOS.md) (exporte para PDF se necessário)
+- [Justificativa dos bancos](docs/JUSTIFICATIVA_BANCOS.md) (PDF em `docs/JUSTIFICATIVA_BANCOS.pdf`)

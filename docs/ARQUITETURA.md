@@ -2,9 +2,8 @@
 
 ```mermaid
 flowchart LR
-  Client[Postman_Swagger] --> Kong[Kong_Gateway]
-  Kong -->|/identity| Identity[CS.Identity_API]
-  Kong -->|/campaigns| Campaigns[CS.Campaigns_API]
+  Client[Postman_Swagger] -->|:8081| Identity[CS.Identity_API]
+  Client -->|:8082| Campaigns[CS.Campaigns_API]
   Identity --> PgId[(PostgreSQL_cs_identity)]
   Campaigns --> PgCamp[(PostgreSQL_cs_campaigns)]
   Campaigns -->|DoacaoRecebidaEvent| RMQ[(RabbitMQ)]
@@ -19,9 +18,9 @@ flowchart LR
 
 ## Microsserviços
 
-| Serviço | Responsabilidade |
-|---|---|
-| CS.Identity | Cadastro de doador, login JWT, RBAC |
-| CS.Campaigns | Campanhas, painel público, intenção de doação |
-| CS.Donations | Worker que atualiza ValorTotalArrecadado |
-| CS.Infra | Compose, K8s, Kong, observabilidade |
+| Serviço | Responsabilidade | Porta local |
+|---|---|---|
+| CS.Identity | Cadastro de doador, login JWT, RBAC | 8081 |
+| CS.Campaigns | Campanhas, painel público, intenção de doação | 8082 |
+| CS.Donations | Worker que atualiza ValorTotalArrecadado | — |
+| CS.Infra | Compose, K8s, observabilidade | — |
