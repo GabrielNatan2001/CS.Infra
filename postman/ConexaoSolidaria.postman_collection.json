@@ -210,10 +210,12 @@
                   "pm.test('Retorna array', () => pm.expect(json).to.be.an('array'));",
                   "if (json.length > 0) {",
                   "  pm.test('Campos públicos', () => {",
+                  "    pm.expect(json[0]).to.have.property('id');",
                   "    pm.expect(json[0]).to.have.property('titulo');",
                   "    pm.expect(json[0]).to.have.property('metaFinanceira');",
                   "    pm.expect(json[0]).to.have.property('valorTotalArrecadado');",
                   "  });",
+                  "  pm.collectionVariables.set('campanhaId', json[0].id);",
                   "}"
                 ]
               }
