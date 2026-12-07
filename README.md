@@ -140,7 +140,7 @@ kubectl apply -f k8s/observability.yaml
 kubectl get pods -n conexao-solidaria
 ```
 
-NodePorts: Identity `30081`, Campaigns `30082`, Grafana `30300`, Prometheus `30090`, RabbitMQ UI `31672`.
+NodePorts: Identity `30081`, Campaigns `30082`, Grafana `30300`, Prometheus `30090`, RabbitMQ UI `31675`.
 
 As imagens das apps vêm do **Docker Hub** (`gabrielnatan2001/cs-*-*:latest` / tag do commit) com `imagePullPolicy: Always`.
 
